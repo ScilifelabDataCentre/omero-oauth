@@ -1,0 +1,92 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+
+  // Conventional Commits
+  extends: [
+    'config:recommended',
+    ':semanticCommits',
+    ':semanticCommitTypeAll(chore)',
+  ],
+
+  // Resolve updates against the Python version used in CI.
+  constraints: {
+    python: '3.12',
+  },
+
+  // Monthly routine updates; security PRs bypass the schedule.
+  schedule: [
+    '* * 1 * *',
+  ],
+  timezone: 'Europe/Stockholm',
+  updateNotScheduled: false,
+
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    minimumReleaseAge: null,
+  },
+
+  // Track the pinned Python package installed directly in the Dockerfile.
+  customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^Dockerfile$/',
+      ],
+      matchStrings: [
+        'python -m pip install (?<depName>omero-openlink)==(?<currentValue>[^\\s]+)',
+      ],
+      datasourceTemplate: 'pypi',
+      versioningTemplate: 'pep440',
+    },
+  ],
+
+  packageRules: [
+    {
+      description: 'Do not bump requires-python',
+      matchDepTypes: ['requires-python'],
+      enabled: false,
+    },
+    {
+      description: 'Do not bump Python tool constraint',
+      matchManagers: ['renovate-config'],
+      matchDepNames: ['python'],
+      enabled: false,
+    },
+    {
+      description: 'Python runtime dependencies – manual review',
+      matchDepTypes: [
+        'project.dependencies',
+      ],
+      groupName: 'python runtime dependencies',
+      groupSlug: 'python-runtime',
+      automerge: false,
+    },
+    {
+      description: 'Python dev dependencies – manual review',
+      matchDepTypes: [
+        'dependency-groups',
+      ],
+      groupName: 'python dev dependencies',
+      groupSlug: 'python-dev',
+      automerge: false,
+    },
+    {
+      description: 'Docker image and pinned Python package – manual review',
+      matchFileNames: [
+        'Dockerfile',
+      ],
+      groupName: 'docker dependencies',
+      groupSlug: 'docker',
+      automerge: false,
+    },
+    {
+      description: 'pre-commit hook revisions',
+      matchManagers: [
+        'pre-commit',
+      ],
+      groupName: 'pre-commit',
+      groupSlug: 'pre-commit',
+      automerge: false,
+    },
+  ],
+}
